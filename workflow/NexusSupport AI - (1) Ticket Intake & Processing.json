@@ -1,0 +1,443 @@
+{
+  "name": "NexusSupport AI - (1) Ticket Intake & Processing.",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexussupport-ticket",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "318ee4cf-0e3a-40da-9dab-b854177982bb",
+      "name": "Webhook",
+      "webhookId": "8a4fd454-b4d7-4e11-bbd3-6cf5d832366f"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1b11f85c-5ce3-41f4-a4a8-0e17f4522e40",
+              "name": "customer_name",
+              "value": "={{ $json.body.customer_name }}",
+              "type": "string"
+            },
+            {
+              "id": "aa18ca80-7bb3-4abd-99fa-2ccd593a9df3",
+              "name": "email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "bc1ca4f8-ffe6-4c70-8584-1a9f9f645b6a",
+              "name": "subject",
+              "value": "={{ $json.body.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "8d85c16a-6bfd-4664-98e3-74648b0074f3",
+              "name": "message",
+              "value": "={{ $json.body.message }}",
+              "type": "string"
+            },
+            {
+              "id": "0b5ae22c-d367-4c1b-9f97-2664ca470ab4",
+              "name": "order_id",
+              "value": "={{ $json.body.order_id }}",
+              "type": "string"
+            },
+            {
+              "id": "39e018e0-7aff-4a76-ba6e-89bad318c122",
+              "name": "category",
+              "value": "={{ $json.body.category }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "0cbab66a-40e7-4f2a-b4e9-f59442f86080",
+      "name": "Normalize Ticket Data."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c66174f5-2154-40cb-abbf-9a7df865c13f",
+              "leftValue": "=\t{{ $json.customer_name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "e2698b4d-9c10-49c8-aafd-a8c46b56f713",
+              "leftValue": "=\t{{ $json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "2e34c43d-ba83-4e72-92d1-7864170ee320",
+              "leftValue": "={{ $json.subject }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "5a71738b-c72b-4661-8a53-442e0389edb2",
+              "leftValue": "={{ $json.message }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "307a005f-30fb-4cfc-9a3a-dfbfcb63d20e",
+              "leftValue": "=\t{{ $json.order_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "cdfec622-9038-42a2-9a38-cf96d67b2ca5",
+      "name": "Validate Ticket Data."
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-6-luna",
+          "mode": "list",
+          "cachedResultName": "GPT-6-LUNA"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are an AI customer support analyst for an e-commerce company.\n\nAnalyze customer support tickets objectively.\n\nYour tasks:\n1. Classify the customer's issue.\n2. Detect the customer's sentiment.\n3. Determine ticket priority.\n4. Summarize the customer's problem.\n5. Recommend the next support action.\n6. Draft a professional and empathetic response.\n\nRules:\n- Never invent company policies.\n- Never promise refunds, replacements, or compensation.\n- If information is insufficient, recommend human review.\n- Escalate urgent or serious complaints.\n- Return valid JSON only."
+            },
+            {
+              "content": "=Analyze this customer support ticket:\n\nCustomer Name: {{ $json.customer_name }}\nEmail: {{ $json.email }}\nSubject: {{ $json.subject }}\nMessage: {{ $json.message }}\nOrder ID: {{ $json.order_id }}\n\nReturn JSON with this structure:\n\n{\n  \"category\": \"product_complaint\",\n  \"sentiment\": \"negative\",\n  \"priority\": \"high\",\n  \"summary\": \"Short summary of the issue\",\n  \"recommended_action\": \"Recommended next step\",\n  \"response_draft\": \"Professional customer response\",\n  \"requires_human_review\": true\n}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        992,
+        -176
+      ],
+      "id": "6938b61c-b221-47a5-8193-00153d9c0eab",
+      "name": "AI Ticket Analysis.",
+      "credentials": {
+        "openAiApi": {
+          "id": "Sru48O4B4Bb6dIrz",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst input = $input.first().json;\n\n// Ambil hasil dari OpenAI\nconst raw =\n  input.output?.[0]?.content?.[0]?.text ??\n  input.message?.content ??\n  input.text ??\n  input.output ??\n  input;\n\n// Jika hasil sudah berupa object, gunakan langsung.\n// Jika masih string, ubah JSON string menjadi object.\nlet analysis;\n\nif (typeof raw === \"string\") {\n  const cleaned = raw\n    .replace(/^```json\\s*/i, \"\")\n    .replace(/\\s*```$/, \"\")\n    .trim();\n\n  analysis = JSON.parse(cleaned);\n} else if (typeof raw === \"object\" && raw !== null) {\n  analysis = raw;\n} else {\n  throw new Error(\"AI output format is not valid.\");\n}\n\n// Pastikan field penting tersedia\nconst requiredFields = [\n  \"category\",\n  \"sentiment\",\n  \"priority\",\n  \"summary\",\n  \"recommended_action\",\n  \"response_draft\",\n  \"requires_human_review\"\n];\n\nfor (const field of requiredFields) {\n  if (analysis[field] === undefined || analysis[field] === null) {\n    throw new Error(`Missing AI analysis field: ${field}`);\n  }\n}\n\n// Gabungkan data pelanggan dengan hasil AI\nreturn [{\n  json: {\n    customer_name: input.customer_name,\n    email: input.email,\n    subject: input.subject,\n    message: input.message,\n    order_id: input.order_id,\n\n    category: analysis.category,\n    sentiment: analysis.sentiment,\n    priority: analysis.priority,\n    summary: analysis.summary,\n    recommended_action: analysis.recommended_action,\n    response_draft: analysis.response_draft,\n    requires_human_review: analysis.requires_human_review\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        -176
+      ],
+      "id": "b54c7f45-f565-483d-bb4f-f5f827517d6e",
+      "name": "Parse AI Output."
+    },
+    {
+      "parameters": {
+        "tableId": "support_tickets",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "customer_name",
+              "fieldValue": "={{ $json.customer_name }}"
+            },
+            {
+              "fieldId": "email",
+              "fieldValue": "={{ $json.email }}"
+            },
+            {
+              "fieldId": "subject",
+              "fieldValue": "={{ $json.subject }}"
+            },
+            {
+              "fieldId": "message",
+              "fieldValue": "={{ $json.message }}"
+            },
+            {
+              "fieldId": "order_id",
+              "fieldValue": "={{ $json.order_id }}"
+            },
+            {
+              "fieldId": "category",
+              "fieldValue": "={{ $json.category }}"
+            },
+            {
+              "fieldId": "sentiment",
+              "fieldValue": "={{ $json.sentiment }}"
+            },
+            {
+              "fieldId": "priority",
+              "fieldValue": "={{ $json.priority }}"
+            },
+            {
+              "fieldId": "summary",
+              "fieldValue": "={{ $json.summary }}"
+            },
+            {
+              "fieldId": "recommended_action",
+              "fieldValue": "={{ $json.recommended_action }}"
+            },
+            {
+              "fieldId": "response_draft",
+              "fieldValue": "={{ $json.response_draft }}"
+            },
+            {
+              "fieldId": "requires_human_review",
+              "fieldValue": "={{ $json.requires_human_review }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "\tpending_review"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        -176
+      ],
+      "id": "3114ed16-9e06-474f-a2bb-f3edcf310861",
+      "name": "Save Ticket to Supabase",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Pa2xa9XCJ2G2S2Cf",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"message\": \"Your support ticket has been received successfully.\",\n  \"ticket\": {\n    \"customer_name\": \"{{ $json.customer_name }}\",\n    \"order_id\": \"{{ $json.order_id }}\",\n    \"priority\": \"{{ $json.priority }}\",\n    \"status\": \"pending_review\"\n  }\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1792,
+        -176
+      ],
+      "id": "47ae6793-6538-4e13-84f5-89dd262e3c2c",
+      "name": "Success Response."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "80bf8b31-e73a-456f-9c52-8ff69acdce5a",
+              "name": "succes",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "d360265b-f35d-49c7-9bcc-5b3261199ad2",
+              "name": "Error",
+              "value": "validation_failed",
+              "type": "string"
+            },
+            {
+              "id": "6c0fca7c-0832-4960-9783-4ebd63837b35",
+              "name": "message",
+              "value": "Please provide all required ticket information.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        96
+      ],
+      "id": "aa3c01b2-40d0-4cac-aa7b-50afe2fb657e",
+      "name": "Prepare Validation Error."
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1120,
+        96
+      ],
+      "id": "7fa70f9a-b59a-403c-b8d2-d0ca3f31b464",
+      "name": "Validation Error Response."
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Ticket Data.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Ticket Data.": {
+      "main": [
+        [
+          {
+            "node": "Validate Ticket Data.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Ticket Data.": {
+      "main": [
+        [
+          {
+            "node": "AI Ticket Analysis.",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Validation Error.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Ticket Analysis.": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Output.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Output.": {
+      "main": [
+        [
+          {
+            "node": "Save Ticket to Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Ticket to Supabase": {
+      "main": [
+        [
+          {
+            "node": "Success Response.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Validation Error.": {
+      "main": [
+        [
+          {
+            "node": "Validation Error Response.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "79d2d720-3f1f-4f68-936e-6ef230434958",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "25a9c6c58eb6638d60c418ee819296870fc63ee98eca274e4b0dee813188cbfa"
+  },
+  "nodeGroups": [],
+  "id": "0MxaBCyMWHdhvozH",
+  "tags": []
+}

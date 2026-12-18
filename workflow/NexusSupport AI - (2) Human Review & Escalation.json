@@ -1,0 +1,266 @@
+{
+  "name": "NexusSupport AI - (2) Human Review & Escalation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexussupport-approval",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "f0b77ad8-836c-4b0c-9b41-c52319ba23bb",
+      "name": "Approval Webhook",
+      "webhookId": "70eb579a-4ed7-4670-a6d5-b0825b56ae4e"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst input = $input.first().json;\n\n// Ambil keputusan admin dari Webhook\nconst approval = $(\"01 - Approval Webhook\").first().json.body;\n\n// Ambil data tiket dari Supabase\nconst ticket = input;\n\nconst allowedDecisions = [\"approved\", \"revision\"];\n\nif (!approval.ticket_id) {\n  throw new Error(\"Ticket ID is missing.\");\n}\n\nif (!allowedDecisions.includes(approval.decision)) {\n  throw new Error(\"Invalid approval decision.\");\n}\n\nif (!approval.reviewer || !approval.reviewer.trim()) {\n  throw new Error(\"Reviewer is required.\");\n}\n\nif (!ticket.id) {\n  throw new Error(\"Ticket not found.\");\n}\n\nif (ticket.id !== approval.ticket_id) {\n  throw new Error(\"Ticket ID mismatch.\");\n}\n\nif (ticket.status !== \"pending_review\") {\n  throw new Error(\"Ticket is not awaiting review.\");\n}\n\nif (\n  approval.decision === \"revision\" &&\n  !approval.revision_note?.trim()\n) {\n  throw new Error(\"Revision note is required.\");\n}\n\nreturn [{\n  json: {\n    ticket_id: ticket.id,\n    customer_name: ticket.customer_name,\n    email: ticket.email,\n    response_draft: ticket.response_draft,\n    decision: approval.decision,\n    reviewer: approval.reviewer,\n    revision_note: approval.revision_note || \"\",\n    priority: ticket.priority,\n    status: ticket.status\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "1e8b2b61-ac50-4917-a0ee-9820e42068e8",
+      "name": "Verify Approval."
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst ticket = $input.first().json;\n\nif (ticket.decision !== \"approved\") {\n  throw new Error(\"Ticket has not been approved.\");\n}\n\nif (!ticket.email || !ticket.response_draft) {\n  throw new Error(\"Customer email or response draft is missing.\");\n}\n\nreturn [{\n  json: {\n    ticket_id: ticket.ticket_id,\n    customer_name: ticket.customer_name,\n    email: ticket.email,\n    approved_response: ticket.response_draft,\n    delivery_status: \"simulated\",\n    delivery_channel: \"email\",\n    approved_by: ticket.reviewer,\n    message: \"Response approved and prepared for delivery.\"\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        -144
+      ],
+      "id": "55a1a6c3-448e-4fda-89ab-facf79cb0adb",
+      "name": "Send Response."
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst ticket = $input.first().json;\n\nif (ticket.decision !== \"revision\") {\n  throw new Error(\"Invalid revision decision.\");\n}\n\nif (!ticket.ticket_id) {\n  throw new Error(\"Ticket ID is missing.\");\n}\n\nif (!ticket.revision_note || !ticket.revision_note.trim()) {\n  throw new Error(\"Revision note is required.\");\n}\n\nreturn [{\n  json: {\n    ticket_id: ticket.ticket_id,\n    customer_name: ticket.customer_name,\n    email: ticket.email,\n    original_message: ticket.message || \"\",\n    previous_response: ticket.response_draft,\n    revision_note: ticket.revision_note,\n    revision_status: \"revision_requested\",\n    requested_by: ticket.reviewer,\n    message: \"Admin requested a response revision.\"\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        96
+      ],
+      "id": "080b29bb-c762-428e-a0dd-e0cd08273d02",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "support_tickets",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "id",
+              "fieldValue": "={{ $json.ticket_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        96
+      ],
+      "id": "e610b2e7-eea4-474f-8d38-82715df2da65",
+      "name": "Update a row1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Pa2xa9XCJ2G2S2Cf",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "056a28de-78ae-47c2-90c2-57380d2693a5",
+              "leftValue": "={{ $json.decision }}",
+              "rightValue": "approved",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        0
+      ],
+      "id": "2d1bbe76-5cec-41e8-b8c1-9c3753cbb167",
+      "name": "if approved"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "support_tickets",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "id",
+              "fieldValue": "={{ $json.ticket_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1392,
+        -144
+      ],
+      "id": "e9c63eaa-e1d0-487d-8027-9a05127f0ae1",
+      "name": "uptade ticket",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Pa2xa9XCJ2G2S2Cf",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "support_tickets",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "keyValue": "=\t{{ $json.body.ticket_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "6860bd7e-04a1-4ffd-aced-e2ae1591c54e",
+      "name": "Get Ticket from Supabase",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Pa2xa9XCJ2G2S2Cf",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Approval Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get Ticket from Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Approval.": {
+      "main": [
+        [
+          {
+            "node": "if approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Response.": {
+      "main": [
+        [
+          {
+            "node": "uptade ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Update a row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if approved": {
+      "main": [
+        [
+          {
+            "node": "Send Response.",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Ticket from Supabase": {
+      "main": [
+        [
+          {
+            "node": "Verify Approval.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "aab51c04-b830-4712-906d-4b5c665901eb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "25a9c6c58eb6638d60c418ee819296870fc63ee98eca274e4b0dee813188cbfa"
+  },
+  "nodeGroups": [],
+  "id": "8PzsakQO92WitK23",
+  "tags": []
+}

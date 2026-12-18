@@ -1,0 +1,300 @@
+{
+  "name": "NexusSupport AI - (3) Ticket Notification & Monitoring",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexussupport-notification",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "3f9ddcc6-239e-4787-8f04-21884ea092d4",
+      "name": "Webhook",
+      "webhookId": "a6e48890-3533-4504-9696-03cc02d4f51d"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4aa17f1b-87c7-4bf1-b945-857775870a72",
+              "name": "ticket_id",
+              "value": "={{ $json.body.id }}",
+              "type": "string"
+            },
+            {
+              "id": "d5066c18-e0ac-4022-a452-45519a0537b1",
+              "name": "customer_name",
+              "value": "={{ $json.body.customer_name }}",
+              "type": "string"
+            },
+            {
+              "id": "5b1947e2-dd8a-4669-81e9-37c61e63d7eb",
+              "name": "email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "d787128b-6407-4268-8873-72c7b060917a",
+              "name": "subject",
+              "value": "={{ $json.body.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "4ff37c5c-6fbb-47dc-9599-4fe32c32bc1d",
+              "name": "priority",
+              "value": "={{ $json.body.priority }}",
+              "type": "string"
+            },
+            {
+              "id": "7ee25237-434e-4375-bf31-8eee2ad76297",
+              "name": "category",
+              "value": "={{ $json.body.category }}",
+              "type": "string"
+            },
+            {
+              "id": "031b00a2-298b-41bc-9df8-33f3d6704c56",
+              "name": "requires_human_review",
+              "value": "={{ $json.body.requires_human_review }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "3c7607d2-b6f5-4a6b-b3ce-e0cff48e2065",
+      "name": "Normalize Notification Data."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "d8b19fe7-ce3f-489a-94ec-315bc4c74103",
+              "leftValue": "={{ $json.priority }}",
+              "rightValue": "high",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "dc36998a-79bb-4adf-929a-d622330187aa",
+              "leftValue": "={{ $json.requires_human_review }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "76fb84d8-253a-4fca-b503-0ec3f9dfb6cd",
+      "name": "Check Ticket Priority"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst ticket = $input.first().json;\n\nconst alertMessage = `\n🚨 NEXUSSUPPORT AI — PRIORITY ALERT\n\nTicket ID: ${ticket.ticket_id}\nCustomer: ${ticket.customer_name}\nEmail: ${ticket.email}\n\nSubject: ${ticket.subject}\nCategory: ${ticket.category}\nPriority: ${ticket.priority}\n\nHuman Review Required: ${ticket.requires_human_review}\n\nAction:\nPlease review this ticket in the support dashboard.\n`;\n\nreturn [{\n  json: {\n    ...ticket,\n    notification_type: \"priority_alert\",\n    notification_status: \"prepared\",\n    alert_message: alertMessage,\n    created_at: new Date().toISOString()\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "b09743e3-10ed-4acb-b456-930e0dafa90f",
+      "name": "Send Admin Alert"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst ticket = $input.first().json;\n\nreturn [{\n  json: {\n    ...ticket,\n    notification_type: \"normal_ticket\",\n    notification_status: \"logged\",\n    alert_message: `New support ticket received: ${ticket.subject}`,\n    created_at: new Date().toISOString()\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        96
+      ],
+      "id": "359652c4-7449-4ff4-9117-48ca8639033e",
+      "name": "Log Normal Notification"
+    },
+    {
+      "parameters": {
+        "tableId": "notification_logs",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "ticket_id",
+              "fieldValue": "={{ $json.ticket_id }}"
+            },
+            {
+              "fieldId": "notification_type",
+              "fieldValue": "={{ $json.notification_type }}"
+            },
+            {
+              "fieldId": "notification_status",
+              "fieldValue": "={{ $json.notification_status }}"
+            },
+            {
+              "fieldId": "alert_message",
+              "fieldValue": "={{ $json.alert_message }}"
+            },
+            {
+              "fieldId": "created_at",
+              "fieldValue": "={{ $json.created_at }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1312,
+        0
+      ],
+      "id": "563f24d6-daec-4882-8c7d-24bc8e856eb5",
+      "name": "Save Notification Log.",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Pa2xa9XCJ2G2S2Cf",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "=={{\n  {\n    success: true,\n    message: \"Notification processed successfully\",\n    ticket_id: $json.ticket_id,\n    notification_type: $json.notification_type,\n    notification_status: $json.notification_status\n  }\n}}\n",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1536,
+        0
+      ],
+      "id": "35642260-8f2a-412c-94aa-198b050d2141",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Notification Data.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Notification Data.": {
+      "main": [
+        [
+          {
+            "node": "Check Ticket Priority",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Ticket Priority": {
+      "main": [
+        [
+          {
+            "node": "Send Admin Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Normal Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Admin Alert": {
+      "main": [
+        [
+          {
+            "node": "Save Notification Log.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Normal Notification": {
+      "main": [
+        [
+          {
+            "node": "Save Notification Log.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Notification Log.": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e377a03b-f0ad-4b7b-b682-8347d4396248",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "25a9c6c58eb6638d60c418ee819296870fc63ee98eca274e4b0dee813188cbfa"
+  },
+  "nodeGroups": [],
+  "id": "KuTKwTxjiII4WMmi",
+  "tags": []
+}
